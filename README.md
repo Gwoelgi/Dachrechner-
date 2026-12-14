@@ -34,3 +34,9 @@ Einfach den Link oben im Browser öffnen. Als App installieren (läuft danach au
 - Projekte werden nur auf dem jeweiligen Gerät gespeichert. Mit „Alle Projekte sichern“ und „Projekte laden“ lassen sie sich übertragen.
 - Ziegelwerte sind Ca.-Angaben der Hersteller und vor Ort an den gelieferten Ziegeln zu prüfen.
 - Der Dachrechner ersetzt keine Statik. Querschnitte und Abstände vor dem Abbund prüfen bzw. prüfen lassen.
+
+## Unterstützen
+
+Wenn dir das Tool hilft, freue ich mich über einen ⭐ hier auf GitHub oder eine kleine Spende:
+
+[☕ Spenden (Betrag frei wählbar)](https://donate.stripe.com/9B614nbxHfRagz05IQgYU05)
