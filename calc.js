@@ -16,6 +16,34 @@ const TYPEN = {
   walm: 'Walmdach'
 };
 
+/* Ziegelkatalog: Lattweite (Decklänge) und Deckbreite in cm laut Herstellerangaben (ca.-Werte).
+   lw kann von der Dachneigung abhängen (Dachsteine). rdn = Regeldachneigung in Grad. */
+const ZIEGEL = [
+  { id: 'erlus-e58', h: 'Erlus', n: 'Ergoldsbacher E 58', lw: [33.8, 34.3], db: 20.2, rdn: 22 },
+  { id: 'erlus-e58s', h: 'Erlus', n: 'Ergoldsbacher E 58 S', lw: [33.5, 35.5], db: 20.2, rdn: 22 },
+  { id: 'erlus-e58sl', h: 'Erlus', n: 'Ergoldsbacher E 58 SL', lw: [32.5, 35.5], db: 24.3, rdn: 20 },
+  { id: 'erlus-e58rs', h: 'Erlus', n: 'Ergoldsbacher E 58 RS', lw: [36.0, 36.6], db: 21.9, rdn: 16 },
+  { id: 'erlus-e58max', h: 'Erlus', n: 'Ergoldsbacher E 58 MAX', lw: [38.1, 38.8], db: 22.7, rdn: 20 },
+  { id: 'jung-fdp', h: 'Jungmeier', n: 'Flachdachpfanne (älteres Modell)', lw: [34.0, 34.6], db: 20.2, rdn: 0 },
+  { id: 'jung-plano11', h: 'Jungmeier / Koramic', n: 'Plano 11 (Werk Straubing)', lw: [36.0, 38.0], db: 24.0, rdn: 22 },
+  { id: 'jung-universo10', h: 'Jungmeier / Koramic', n: 'Universo 10 (Werk Straubing)', lw: [37.0, 39.0], db: 25.0, rdn: 22 },
+  { id: 'creaton-futura', h: 'Creaton', n: 'Futura', lw: [36.0, 38.8], db: 23.8, rdn: 14 },
+  { id: 'creaton-magnum', h: 'Creaton', n: 'Magnum', lw: [39.0, 41.1], db: 29.6, rdn: 16 },
+  { id: 'creaton-domino', h: 'Creaton', n: 'Domino', lw: [34.3, 35.4], db: 22.5, rdn: 18 },
+  { id: 'creaton-visio', h: 'Creaton', n: 'Visio', lw: [35.0, 38.0], db: 22.1, rdn: 18 },
+  { id: 'nelskamp-f12', h: 'Nelskamp', n: 'F 12 Ü Süd', lw: [32.7, 36.3], db: 23.5, rdn: 22 },
+  { id: 'nelskamp-f10pro', h: 'Nelskamp', n: 'F 10 PRO', lw: [38.0, 41.0], db: 25.4, rdn: 22 },
+  { id: 'nelskamp-h10', h: 'Nelskamp', n: 'H 10 Hohlfalz', lw: [36.9, 39.9], db: 25.0, rdn: 22 },
+  { id: 'braas-frankfurter', h: 'Braas (Dachstein)', n: 'Frankfurter Pfanne', lw: n => [31.2, n < 22 ? 32.0 : n <= 30 ? 33.5 : 34.5], db: 30.0, rdn: 22 },
+  { id: 'braas-harzer7', h: 'Braas (Dachstein)', n: 'Harzer Pfanne 7', lw: [37.2, 40.5], db: 33.0, rdn: 22 },
+  { id: 'braas-tegalit', h: 'Braas (Dachstein)', n: 'Tegalit', lw: n => [31.2, n < 25 ? 31.5 : n <= 35 ? 32.5 : 34.0], db: 30.0, rdn: 25 }
+];
+const ziegelWerte = (id, neigung) => {
+  const z = ZIEGEL.find(q => q.id === id); if (!z) return null;
+  const lw = typeof z.lw === 'function' ? z.lw(neigung) : z.lw;
+  return { ...z, lwMin: lw[0], lwMax: lw[1] };
+};
+
 function vorlage(typ) {
   const p = {
     v: 1, id: '', typ,
@@ -28,7 +56,8 @@ function vorlage(typ) {
     },
     opt: { eMax: 80, stMax: 300, mittel: 0, firstSteher: true, steherLage: 'mittig', schwelle: false, fuss: 10, kerve: 0,
       zapfen: 6, kb: true, kbA: 60, kbW: 45, maxHolz: 600, blatt: 50, runden: 10, zugabe: 0, sparrenMax: 450 },
-    latt: { aktiv: true, lwMin: 34, lwMax: 34.6, erste: 34, letzte: 4, deckbreite: 30, firstDeck: 40, ortgang: true,
+    anr: { kante: 'UK', start: 'traufe' },
+    latt: { aktiv: true, ziegel: 'jung-fdp', lwMin: 34, lwMax: 34.6, erste: 34, letzte: 4, deckbreite: 20.2, firstDeck: 40, ortgang: true,
       latte: { b: 5, h: 3 }, konter: { b: 5, h: 3 } },
     verk: { vorne: false, hinten: false, links: false, rechts: false, tuerSeite: '', tuerB: 100, tuerH: 200, tuerPos: 0,
       brett: 14, deckel: 7, ueberl: 1.5, dicke: 2.4, riegelAbst: 80, staenderMax: 150 },
@@ -67,7 +96,7 @@ function sparrenTeil(o) {
     const uP = uc - vc * tn, uS = uc + vc / tn;
     if (uS > uk + 0.01 || uP < -0.01) { kerven.push({ name: s.name, fehlt: true, vc }); continue; }
     kerven.push({ name: s.name, uP, uc, uS, vc, tl: vc / cs });
-    marks.push({ t: 'Kerve ' + s.name, von: uP, bis: uS, info: `Ecke bei ${f1(uc)}, Tiefe ${f1(vc)} rechtwinklig (${f1(vc / cs)} lotrecht)` });
+    marks.push({ t: 'Kerve ' + s.name, von: uP, bis: uS, ecke: uc, info: `Ecke bei ${f1(uc)}, Tiefe ${f1(vc)} rechtwinklig (${f1(vc / cs)} lotrecht)` });
   }
   marks.push({ t: 'Kopf: Lotschnitt', von: uk, bis: uk + off, info: `UK bei ${f1(uk)}, OK bei ${f1(uk + off)}` });
   const outline = [[0, 0]];
@@ -565,6 +594,7 @@ function bauteile(p, M) {
     if (2 * a + ST.b > eMin - 10) { a = Math.max(20, (eMin - ST.b - 10) / 2); M.warn.push(`Kopfbänder auf ${f1(a)} cm Ausladung gekürzt (Steher zu eng).`); }
     kb = kopfband(a, o.kbW, K.h, z);
   }
+  G.kb = kb; G.zap = { z, zd, zb, sx: ST.b, sy: ST.h };
   const kbList = [];
   G.reihen.forEach(r => r.st.forEach((s, i) => {
     if (!kb) return;
@@ -592,7 +622,7 @@ function bauteile(p, M) {
     const ths = deg(Math.atan(G.cs));
     G.schifter.forEach(t => {
       const d = (S.b / 2) / G.cs;
-      const q = sparrenPart(add, 'Schifter ' + t.k, 8, S, t, M, `4× links, 4× rechts geschmiegt · Kopf: Lot + Backenschmiege ${f1(ths)}° aus dem Winkel · lange Spitze ${f1(t.uk + d)}, kurze Spitze ${f1(t.uk - d)} (an UK)` + (t.auflage ? '' : ' · liegt nicht auf der Pfette, am Grat befestigen'));
+      const q = sparrenPart(add, 'Schifter ' + t.k, 8, S, t, M, `4× links, 4× rechts geschmiegt · Kopf: Lot + Backenschmiege ${f1(ths)}° aus dem Winkel, kurze und lange Spitze siehe Backenschmiege` + (t.auflage ? '' : ' · liegt nicht auf der Pfette, am Grat befestigen'));
       q.marks.push({ t: 'Backenschmiege Kopf', von: t.uk - d, bis: t.uk + d, info: `${f1(ths)}° aus dem Winkel auf der Oberseite` });
     });
     const gr = G.gr, thg = deg(Math.atan(Math.cos(G.be)));
@@ -729,7 +759,7 @@ function bauteile(p, M) {
 const ohneSeite = n => n.replace(/ (links|rechts)$/, '');
 
 function sparrenPart(add, name, stk, d, t, M, note) {
-  return add({ gruppe: /Grat/.test(name) ? 'Gratsparren' : 'Sparren', name, stk, b: d.b, h: d.h, len: t.len, uk: t.uk, marks: t.marks.slice(), form: { typ: 'sparren', outline: t.outline }, hinweis: 'Maße an der Unterkante (UK) ab Sparrenfuß (0)' + (note ? ' · ' + note : '') });
+  return add({ gruppe: /Grat/.test(name) ? 'Gratsparren' : 'Sparren', name, stk, b: d.b, h: d.h, len: t.len, uk: t.uk, off: t.off, sparren: true, marks: t.marks.slice(), form: { typ: 'sparren', outline: t.outline }, hinweis: 'Maße an der Unterkante (UK) ab Sparrenfuß (0)' + (note ? ' · ' + note : '') });
 }
 
 function gruppiere(list) {
@@ -751,6 +781,8 @@ function lattung(p, M) {
   const l = p.latt, g = p.geo, G = M.geo;
   if (!l.aktiv || !G) { M.latt = null; return; }
   const cs = G.cs, flaechen = [];
+  const zg = ziegelWerte(l.ziegel, g.neigung);
+  if (zg && zg.rdn && g.neigung < zg.rdn - 1e-9) M.warn.push(`Dachneigung ${f1(g.neigung)}° liegt unter der Regeldachneigung ${zg.rdn}° von ${zg.n} – Zusatzmaßnahmen nach Herstellerangabe nötig (z. B. Unterdeckung).`);
   if (G.typ === 'walm') {
     const ok = (G.B / 2 + g.ueTraufe) / cs;
     flaechen.push({ name: 'Traufseiten (lange Seiten)', stk: 2, ok, reihe: s => (G.L + 2 * g.ueTraufe) - 2 * s * cs, oben: 'First' });
@@ -821,6 +853,28 @@ function kosten(p, M) {
   M.kosten = k;
 }
 
-const api = { TYPEN, vorlage, rechne, verteile, kopfband, teile, f1, r1, balkenUmriss };
+/* Anreißplan umrechnen: Bezugskante UK/OK und Anfang Traufe/First (nur Sparren-Bauteile).
+   Intern liegen alle Marken an der UK ab Sparrenfuß. */
+function anreiss(part, kante, start) {
+  if (!part.sparren || (kante === 'UK' && start === 'traufe')) return part;
+  const uk = part.uk, off = part.off, ok = kante === 'OK';
+  const pos = u => start === 'traufe' ? u - (ok ? off : 0) : (ok ? uk + off : uk) - u;
+  const marks = part.marks.map(m => {
+    if (/Lotschnitt/.test(m.t)) {
+      const fuss = /^Fuß/.test(m.t), uE = ok ? (fuss ? off : uk + off) : (fuss ? 0 : uk), uG = ok ? (fuss ? 0 : uk) : (fuss ? off : uk + off);
+      const p0 = pos(uE), pG = pos(uG), w = (m.info.match(/· (.*)$/) || [])[1];
+      const andere = (ok ? 'UK' : 'OK') + (pG < -0.05 ? `-Ecke steht ${f1(-pG)} über den Nullpunkt hinaus` : `-Ecke bei ${f1(pG)}`);
+      return { ...m, von: p0, bis: p0, info: `an ${kante} bei ${f1(p0)} · ${andere}` + (w ? ' · ' + w : '') };
+    }
+    const a = pos(m.von), b = pos(m.bis);
+    const info = m.ecke !== undefined ? m.info.replace(/Ecke bei [-\d,]+/, 'Ecke bei ' + f1(pos(m.ecke))) : m.info;
+    return { ...m, von: Math.min(a, b), bis: Math.max(a, b), info };
+  }).sort((x, y) => x.von - y.von);
+  const outline = part.form.outline.map(([u, v]) => [pos(u), v]);
+  const was = `Maße an der ${ok ? 'Oberkante (OK)' : 'Unterkante (UK)'} ab ${start === 'traufe' ? 'Traufe/Sparrenfuß' : 'First/Sparrenkopf'} (0)`;
+  return { ...part, marks, form: { ...part.form, outline }, kette: ok ? 'oben' : 'unten', hinweis: part.hinweis.replace(/^Maße an der Unterkante \(UK\) ab Sparrenfuß \(0\)/, was) };
+}
+
+const api = { TYPEN, ZIEGEL, ziegelWerte, vorlage, rechne, anreiss, verteile, kopfband, teile, f1, r1, balkenUmriss };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Dach = api;
 })(typeof window !== 'undefined' ? window : globalThis);

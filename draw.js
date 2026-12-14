@@ -154,11 +154,12 @@ function bauteil(part, w, h) {
   }
   if (!outline) outline = [[0, 0], [part.len, 0], [part.len, part.h], [0, part.h]];
   const us = outline.map(p => p[0]), vs = outline.map(p => p[1]);
-  const L = Math.max(...us, part.len), H = Math.max(...vs, part.h);
+  const u0 = Math.min(0, ...us), u1 = Math.max(...us, part.sparren ? part.uk : part.len), H = Math.max(...vs, part.h);
+  const L = u1 - u0, oben = part.kette === 'oben';
   // Höhe überhöht darstellen, damit schlanke Hölzer lesbar bleiben
-  const top = 9, bot = 15, availH = h - top - bot;
+  const top = oben ? 15 : 9, bot = oben ? 9 : 15, availH = h - top - bot;
   const sx = (w - 16) / L, sy = Math.min(availH / H, Math.max(sx * 1.6, sx));
-  const P = ([u, v]) => [8 + u * sx, top + availH / 2 + (H / 2 - v) * sy];
+  const P = ([u, v]) => [8 + (u - u0) * sx, top + availH / 2 + (H / 2 - v) * sy];
   Z.polyMM(outline.map(P), 'bauteil');
   (f.tenons || []).forEach(t => Z.polyMM(t.map(P), 'zapfen'));
   if (f.typ === 'steher') {
@@ -174,20 +175,169 @@ function bauteil(part, w, h) {
     }
     if (/^Sparren \d/.test(m.t)) Z.polyMM([[m.von, part.h], [m.bis, part.h], [m.bis, part.h * 0.82], [m.von, part.h * 0.82]].map(P), { fill: '#f3c400', stroke: '#151515', w: 0.15 });
   });
-  // Maßkette ab 0 (unten)
-  const pos = [...new Set([0, L].concat(...marks.map(m => [m.von, m.bis])).map(v => Math.round(v * 10) / 10))].filter(v => v >= -0.01 && v <= L + 0.01).sort((a, b) => a - b);
-  const yb = P([0, 0])[1] + 3;
-  Z.polyMM([[P([0, 0])[0], yb], [P([L, 0])[0], yb]], 'mass', false);
+  // Maßkette ab 0 an der gewählten Kante
+  const ende = part.sparren ? part.uk : part.len;
+  const pos = [...new Set([0, ende].concat(...marks.map(m => [m.von, m.bis])).map(v => Math.round(v * 10) / 10))].filter(v => v >= -0.01 && v <= ende + 0.01).sort((a, b) => a - b);
+  const kv = oben ? H : 0, yb = P([0, kv])[1] + (oben ? -3 : 3);
+  Z.polyMM([[P([0, kv])[0], yb], [P([ende, kv])[0], yb]], 'mass', false);
   let lastX = -99;
   pos.forEach(u => {
-    const x = P([u, 0])[0];
+    const x = P([u, kv])[0];
     Z.polyMM([[x, yb - 1.2], [x, yb + 1.2]], { ...STIL.mass, w: 0.25 }, false);
-    if (x - lastX > 2.6 || u === pos[pos.length - 1]) { Z.text(x + 0.9, yb + 1.8, f1(u), { size: 2.1, rot: 90, anchor: 'end' }); lastX = x; }
+    if (x - lastX > 2.6 || u === pos[pos.length - 1]) { Z.text(x + 0.9, yb + (oben ? -1.8 : 1.8), f1(u), { size: 2.1, rot: 90, anchor: oben ? 'start' : 'end' }); lastX = x; }
   });
+  if (part.sparren) Z.text(P([0, kv])[0], yb + (oben ? -1.8 : 1.8), '0', { size: 2.1, anchor: 'end', color: '#c8231b' });
   Z.text(8, 5, `${part.name}  ·  ${part.stk} Stk  ·  ${part.b}/${part.h}  ·  Länge ${f1(part.len)} cm`, { size: 3, bold: true });
   return Z;
 }
 
-const api = { Zeichnung, ansicht, bauteil, STIL };
+/* ---------- Verbindungsdetails mit Bemaßung ---------- */
+function rahmen(Z, pts, w, h, titel) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  pts.forEach(([x, y]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
+  const px = (x1 - x0) * 0.08, py = (y1 - y0) * 0.08;
+  Z.einpassen([x0 - px, y0 - py, x1 + px, y1 + py], 16, 11, w - 30, h - 22);
+  Z.text(3, 6, titel, { size: 3.2, bold: true });
+}
+const R = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+const LOCH = { fill: 'none', stroke: '#c8231b', w: 0.3, dash: [1.2, 0.7] };
+const TEIL2 = { fill: '#c9a46c', stroke: '#151515', w: 0.25 };
+
+function details(M, W = 130, H = 88) {
+  const G = M.geo, p = M.p; if (!G) return [];
+  const out = [], al = G.al, tn = Math.tan(al), cs = Math.cos(al), S = G.S;
+  const deg = r => r * 180 / Math.PI;
+
+  // 1) Kerven
+  const sups = (G.sups || []).filter(s => s.seite !== 'R' && s.t > 0);
+  sups.forEach(s => {
+    const Z = new Zeichnung(W, H), t = s.t, b = s.b, hP = s.h, sE = t / tn, first = !!s.first;
+    const zU = y => -t + y * tn, zO = y => zU(y) + S.h / cs;
+    const L1 = Math.max(25, sE * 1.2), yEnd = first ? b / 2 : b + 22;
+    const raf = [[-L1, zU(-L1)], [0, zU(0)], [0, 0], [sE, 0], [yEnd, zU(yEnd)], [yEnd, zO(yEnd)], [-L1, zO(-L1)]];
+    const pts = raf.concat(R(0, -hP, b, 0));
+    let mirror = null;
+    if (first) { mirror = raf.map(([y, z]) => [b - y, z]); pts.push(...mirror); }
+    rahmen(Z, pts, W, H, 'Kerve ' + s.name.replace(/ links$/, ''));
+    Z.poly(R(0, -hP, b, 0), s.neu === false ? 'bestand' : 'pfette');
+    Z.poly(raf, 'sparren');
+    if (mirror) Z.poly(mirror, { ...STIL.sparren, fill: '#f3e6c8' });
+    Z.poly([[0, 0], [0, -t]], { fill: 'none', stroke: '#c8231b', w: 0.5 }, false);
+    Z.poly([[0, 0], [sE, 0]], { fill: 'none', stroke: '#c8231b', w: 0.5 }, false);
+    Z.mass([0, -t], [0, 0], -9, f1(t), true);
+    Z.mass([0, -hP], [sE, -hP], 7, f1(sE));
+    Z.mass([0, -hP], [b, -hP], 14, f1(b));
+    Z.textW([-L1 * 0.9, zO(-L1 * 0.9) + 3], f1(p.geo.neigung) + '°', { size: 2.6, bold: true });
+    out.push({ titel: 'Kerve ' + s.name.replace(/ links$/, ''), Z, info: [`Tiefe lotrecht ${f1(t)} cm, rechtwinklig zur UK ${f1(t * cs)} cm`, `Auflage waagrecht ${f1(sE)} cm (Pfette ${b}/${hP})`, `Lotfläche an der Pfettenkante, Sparren ${S.b}/${S.h}`] });
+  });
+
+  // 2) Zapfen und Zapfenloch
+  if (G.zap && G.reihen && G.reihen.length) {
+    const Z = new Zeichnung(W, H), { z, zd, zb, sx, sy } = G.zap, P = p.holz.pfette;
+    const dx = Math.max(sx, P.b) * 1.6 + 22, hs = 32;
+    const L = [...R(-sx / 2, -hs, sx / 2, 0), ...R(-sx * 1.2, 0, sx * 1.2, P.h), ...R(dx - sy / 2, -hs, dx + sy / 2, 0), ...R(dx - P.b / 2, 0, dx + P.b / 2, P.h)];
+    rahmen(Z, L, W, H, 'Zapfen und Zapfenloch');
+    // Ansicht längs
+    Z.poly(R(-sx * 1.2, 0, sx * 1.2, P.h), 'pfette');
+    Z.poly(R(-zb / 2, 0, zb / 2, z + 1), LOCH);
+    Z.poly(R(-sx / 2, -hs, sx / 2, 0), 'steher');
+    Z.poly(R(-zb / 2, 0, zb / 2, z), 'zapfen');
+    Z.mass([-zb / 2, -hs], [zb / 2, -hs], 6, f1(zb));
+    Z.mass([-sx / 2, -hs], [sx / 2, -hs], 12, f1(sx));
+    Z.mass([sx * 1.2, 0], [sx * 1.2, z], 4, f1(z), true);
+    Z.textW([-sx * 1.2, P.h + 3], 'längs', { size: 2.4, color: '#555' });
+    // Ansicht quer
+    Z.poly(R(dx - P.b / 2, 0, dx + P.b / 2, P.h), 'pfette');
+    Z.poly(R(dx - zd / 2, 0, dx + zd / 2, z + 1), LOCH);
+    Z.poly(R(dx - sy / 2, -hs, dx + sy / 2, 0), 'steher');
+    Z.poly(R(dx - zd / 2, 0, dx + zd / 2, z), 'zapfen');
+    Z.mass([dx - zd / 2, -hs], [dx + zd / 2, -hs], 6, f1(zd));
+    Z.mass([dx - P.b / 2, P.h], [dx + P.b / 2, P.h], -5, f1(P.b));
+    Z.mass([dx + P.b / 2, 0], [dx + P.b / 2, z + 1], 4, f1(z + 1), true);
+    Z.textW([dx - P.b / 2, P.h + 3], 'quer', { size: 2.4, color: '#555' });
+    out.push({ titel: 'Zapfen und Zapfenloch', Z, info: [`Zapfen ${zd} dick, ${zb} breit, ${z} lang (Brüstung je 1 cm)`, `Zapfenloch ${zd} breit, ${zb} lang, ${z + 1} tief (1 cm Luft)`, p.opt.schwelle ? 'Fuß gleich in die Schwelle gezapft' : `Fuß ohne Zapfen auf Pfostenträger (${f1(p.opt.fuss)} cm)`] });
+  }
+
+  // 3) Blattstoß
+  const stoss = (M.parts || []).find(q => q.marks.some(m => /Stoß/.test(m.info || '')));
+  if (stoss) {
+    const Z = new Zeichnung(W, H), lb = p.opt.blatt, h = stoss.h, L = lb / 2 + 45, sx = G.zap ? G.zap.sx : 12;
+    const A = [[-L, 0], [lb / 2, 0], [lb / 2, h / 2], [-lb / 2, h / 2], [-lb / 2, h], [-L, h]];
+    const B = [[-lb / 2, h / 2], [lb / 2, h / 2], [lb / 2, 0], [L, 0], [L, h], [-lb / 2, h]];
+    rahmen(Z, A.concat(B, R(-sx / 2, -30, sx / 2, 0)), W, H, 'Blattstoß über dem Steher');
+    Z.poly(R(-sx / 2, -30, sx / 2, 0), 'steher');
+    Z.poly(A, 'pfette'); Z.poly(B, TEIL2);
+    Z.mass([-lb / 2, h], [lb / 2, h], -6, f1(lb));
+    Z.mass([L, h / 2], [L, h], 5, f1(h / 2), true);
+    Z.textW([-L + 3, h / 2], 'Teil 1', { size: 2.4 }); Z.textW([L - 14, h / 2], 'Teil 2', { size: 2.4 });
+    out.push({ titel: 'Blattstoß', Z, info: [`Gerades Blatt ${f1(lb)} lang, je halbe Höhe (${f1(h / 2)}) ausblatten`, 'Teil 1: obere Hälfte weg, Teil 2: untere Hälfte weg', 'Stoß mittig über dem Steher, Zapfen geht durch beide Teile'] });
+  }
+  // Eckblatt
+  const eck = (M.parts || []).find(q => q.marks.some(m => /Eckblatt/.test(m.info || '')));
+  if (eck) {
+    const Z = new Zeichnung(W, H), b = eck.b, h = eck.h, L = b * 3.2;
+    const dx = L + 30;
+    const pts = R(0, 0, L, b).concat(R(0, 0, b, L), R(dx, 0, dx + L, h), R(dx, h, dx + b, h));
+    rahmen(Z, pts, W, H, 'Eckblatt (Ecke)');
+    Z.poly(R(0, 0, b, L), TEIL2); Z.poly(R(0, 0, L, b), 'pfette');
+    Z.poly(R(0, 0, b, b), { fill: 'none', stroke: '#c8231b', w: 0.4, dash: [1, 0.6] });
+    Z.mass([0, 0], [b, 0], 6, f1(b)); Z.mass([L, 0], [L, b], 4, f1(b), true);
+    Z.textW([L * 0.45, b + 2], 'Grundriss', { size: 2.4, color: '#555' });
+    Z.poly([[dx + b, 0], [dx + L, 0], [dx + L, h], [dx, h], [dx, h / 2], [dx + b, h / 2]], 'pfette');
+    Z.poly(R(dx, 0, dx + b, h / 2), TEIL2);
+    Z.mass([dx + L, 0], [dx + L, h / 2], 4, f1(h / 2), true);
+    Z.textW([dx, h + 3], 'Ansicht', { size: 2.4, color: '#555' });
+    out.push({ titel: 'Eckblatt', Z, info: [`Überblattung ${b} × ${b}, je halbe Höhe (${f1(h / 2)})`, 'lange Seite liegt oben (untere Hälfte weg)', 'Walmseite liegt unten (obere Hälfte weg)'] });
+  }
+
+  // 4) Kopfband
+  if (G.kb) {
+    const kb = G.kb, Z = new Zeichnung(W, H), K = p.holz.kopfband, P = p.holz.pfette, sx = G.zap.sx, th = kb.th * Math.PI / 180;
+    const A = [kb.a, 0], B0 = [0, -kb.bv], Ai = [kb.a - kb.lenP, 0], Bi = [0, -kb.bv + kb.lenS];
+    const pts = [[-sx, -kb.bv - 25], [kb.a + 25, P.h], A, B0];
+    rahmen(Z, pts, W, H, 'Kopfband');
+    Z.poly(R(-sx, -kb.bv - 25, 0, 0), 'steher');
+    Z.poly(R(-sx, 0, kb.a + 25, P.h), 'pfette');
+    Z.poly([A, Ai, Bi, B0], 'sparren');
+    const zt = [0.2, 0.8].map(f => [Ai[0] + (A[0] - Ai[0]) * f, 0]);
+    Z.poly([zt[0], zt[1], [zt[1][0] + p.opt.zapfen * Math.cos(th), p.opt.zapfen * Math.sin(th)], [zt[0][0] + p.opt.zapfen * Math.cos(th), p.opt.zapfen * Math.sin(th)]], 'zapfen');
+    Z.poly(R(Ai[0], 0, A[0], p.opt.zapfen + 1), LOCH);
+    Z.poly(R(-p.opt.zapfen - 1, B0[1], 0, Bi[1]), LOCH);
+    Z.mass([0, P.h], [kb.a, P.h], -6, f1(kb.a));
+    Z.mass([-sx, -kb.bv], [-sx, 0], -6, f1(kb.bv), true);
+    Z.textW([kb.a * 0.55 + 2, -kb.bv * 0.55], 'lang ' + f1(kb.Lout), { size: 2.4, rot: -deg(th) });
+    Z.textW([kb.a - 12, -4], f1(kb.th) + '°', { size: 2.5, bold: true });
+    Z.textW([2, -kb.bv + 8], f1(90 - kb.th) + '°', { size: 2.5, bold: true });
+    out.push({ titel: 'Kopfband', Z, info: [`Kopfband ${K.b}/${K.h}: lange Kante ${f1(kb.Lout)}, kurze Kante ${f1(kb.Lin)}`, `Ausladung ${f1(kb.a)} waagrecht, ${f1(kb.bv)} senkrecht, Winkel ${f1(kb.th)}° / ${f1(90 - kb.th)}°`, `Zapfen je ${p.opt.zapfen} lang, ${Math.round(K.b / 3)} dick · Zapfenloch in Pfette und Steher je ${f1(kb.lenP)} lang`] });
+  }
+
+  // 5) Gratklaue
+  if (G.typ === 'walm' && G.gr && G.gr.kerven[0] && !G.gr.kerven[0].fehlt) {
+    const Gd = p.holz.grat, P = p.holz.pfette, k = G.gr.kerven[0], be = G.be, tl = k.vc / Math.cos(be), sE = tl / Math.tan(be);
+    const Z = new Zeichnung(W, H), Lp = 60, w2 = Gd.b / 2;
+    const d = [Math.SQRT1_2, Math.SQRT1_2], n = [-Math.SQRT1_2, Math.SQRT1_2];
+    const hip = s0 => [[s0[0] + n[0] * w2, s0[1] + n[1] * w2], [s0[0] + d[0] * 70 + n[0] * w2, s0[1] + d[1] * 70 + n[1] * w2], [s0[0] + d[0] * 70 - n[0] * w2, s0[1] + d[1] * 70 - n[1] * w2], [s0[0] - n[0] * w2, s0[1] - n[1] * w2]];
+    const hp = hip([-25, -25]);
+    const dx = 95, zr = 0;
+    const sec = [[dx - 20, -P.h], [dx + 60, 20]];
+    rahmen(Z, R(-28, -28, Lp, Lp).concat(sec), W, H, 'Gratklaue über der Pfettenecke');
+    Z.poly(R(0, 0, P.b, Lp), TEIL2); Z.poly(R(0, 0, Lp, P.b), 'pfette');
+    Z.poly(hp, { ...STIL.grat, fill: 'rgba(220,176,105,0.75)' });
+    Z.poly([[0, -w2 * 1.42], [0, 0], [-w2 * 1.42, 0]], { fill: 'none', stroke: '#c8231b', w: 0.5 }, false);
+    Z.textW([-26, Lp - 4], 'Grundriss', { size: 2.4, color: '#555' });
+    // Seitenansicht entlang Grat
+    const zU = s => -tl + s * Math.tan(be);
+    const gr = [[dx - 20, zU(-20)], [dx, zU(0)], [dx, 0], [dx + sE, 0], [dx + 55, zU(55)], [dx + 55, zU(55) + Gd.h / Math.cos(be)], [dx - 20, zU(-20) + Gd.h / Math.cos(be)]];
+    Z.poly(R(dx, -P.h, dx + 40, 0), 'pfette');
+    Z.poly(gr, 'grat');
+    Z.mass([dx, -tl], [dx, 0], -8, f1(tl), true);
+    Z.mass([dx, -P.h], [dx + sE, -P.h], 6, f1(sE));
+    Z.textW([dx - 20, zr - P.h - 4], 'Schnitt längs Grat', { size: 2.4, color: '#555' });
+    out.push({ titel: 'Gratklaue', Z, info: [`Klauentiefe lotrecht ${f1(tl)}, rechtwinklig ${f1(k.vc)} cm, Auflage waagrecht ${f1(sE)} cm`, `Lotflächen an beiden Pfetten-Außenkanten (V-förmig), in den Seitenflächen ${f1(w2)} cm weiter zum Kopf`, `Gratneigung ${f1(deg(be))}°, Abgratung ${f1(G.delta)}° (${f1(G.abgratLot)} lotrecht)`] });
+  }
+  return out;
+}
+
+const api = { Zeichnung, ansicht, bauteil, details, STIL };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Plan = api;
 })(typeof window !== 'undefined' ? window : globalThis);

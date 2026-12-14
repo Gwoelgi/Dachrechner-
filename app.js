@@ -24,7 +24,7 @@ function mergeDeep(base, o) {
   }
   return base;
 }
-const fuellen = p => mergeDeep(Dach.vorlage(p.typ in TYPEN ? p.typ : 'sattel'), p);
+const fuellen = p => { const neu = !(p.latt && 'ziegel' in p.latt); const q = mergeDeep(Dach.vorlage(p.typ in TYPEN ? p.typ : 'sattel'), p); if (neu) q.latt.ziegel = ''; return q; };
 function laden() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && Array.isArray(d.projekte)) return d; } catch (e) {} return null; }
 function speichern() { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} }
 let DB = laden() || { projekte: [], aktiv: '' };
@@ -108,6 +108,7 @@ const SEK = [
     { k: 'opt.zugabe', l: 'Zugabe je Stück', u: 'cm' }] },
   { id: 'latt', t: 'Lattung & Ziegel', f: [
     { k: 'latt.aktiv', l: 'Lattung und Ziegel berechnen', t: 'chk' },
+    { k: 'latt.ziegel', l: 'Ziegel', t: 'sel', if: la, o: p => [['', 'Eigene Werte eingeben']].concat(Dach.ZIEGEL.map(z => { const w = Dach.ziegelWerte(z.id, p.geo.neigung); return [z.id, `${z.h} – ${z.n} (${fz(w.lwMin)}–${fz(w.lwMax)} / ${fz(z.db)})`]; })), h: () => 'Lattweite und Deckbreite laut Hersteller (ca.) – an den gelieferten Ziegeln prüfen' },
     { k: 'latt.lwMin', l: 'Lattweite min.', u: 'cm', if: la }, { k: 'latt.lwMax', l: 'Lattweite max.', u: 'cm', if: la },
     { k: 'latt.erste', l: 'Sparrenende bis OK 1. Latte', u: 'cm', if: la, h: () => 'entlang der Dachfläche, laut Ziegelhersteller' },
     { k: 'latt.letzte', l: p => p.typ === 'sattel' || p.typ === 'walm' ? 'OK letzte Latte bis First' : 'OK letzte Latte bis Sparrenende oben', u: 'cm', if: la },
@@ -156,14 +157,22 @@ $('#eForm').addEventListener('input', e => {
   const el = e.target, k = el.dataset.k; if (!k) return;
   if (el.type === 'checkbox' || el.tagName === 'SELECT') return;
   setK(P, k, el.dataset.s ? el.value : num(el.value));
+  if (/^latt\.(lwMin|lwMax|deckbreite)$/.test(k) && P.latt.ziegel) { P.latt.ziegel = ''; const z = $('#f_latt_ziegel'); if (z) z.value = ''; }
+  if (k === 'geo.neigung' && P.latt.ziegel) ziegelSetzen(false);
   geaendert();
 });
+function ziegelSetzen(neuZeichnen) {
+  const w = Dach.ziegelWerte(P.latt.ziegel, P.geo.neigung); if (!w) return;
+  P.latt.lwMin = w.lwMin; P.latt.lwMax = w.lwMax; P.latt.deckbreite = w.db;
+  if (!neuZeichnen) [['lwMin', w.lwMin], ['lwMax', w.lwMax], ['deckbreite', w.db]].forEach(([k, v]) => { const el = $('#f_latt_' + k); if (el && document.activeElement !== el) el.value = zahl(v); });
+}
 $('#eForm').addEventListener('change', e => {
   const el = e.target, k = el.dataset.k; if (!k) return;
   if (el.type === 'checkbox') setK(P, k, el.checked);
   else if (el.tagName === 'SELECT') setK(P, k, el.dataset.n ? num(el.value) : el.value);
   else return;
   if (k === 'verk.tuerSeite' || /^verk\.(vorne|hinten|links|rechts)$/.test(k)) { if (P.verk.tuerSeite && !P.verk[P.verk.tuerSeite]) P.verk.tuerSeite = ''; }
+  if (k === 'latt.ziegel') ziegelSetzen(true);
   geaendert(true); renderForm();
 });
 
@@ -209,7 +218,10 @@ function renderPlaene() {
   const W = 270;
   const views = [['sec', 'Schnitt', 150], ['plan', 'Draufsicht', 175], ['front', 'Ansicht Traufseite', 130]];
   $('#zAns').innerHTML = M.fehler ? `<div class="err">${esc(M.fehler)}</div>` : views.map(([a, t, h]) => `<div class="zcard">${Plan.ansicht(M, a, W, h, t).svg()}</div>`).join('');
-  const parts = (M.parts || []).filter(q => q.marks.length), ohne = (M.parts || []).filter(q => !q.marks.length);
+  $('#zVerb').innerHTML = M.fehler ? '' : Plan.details(M).map(d => `<div class="dcard"><div class="zcard">${d.Z.svg()}</div><ul>${d.info.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('');
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', P.anr[b.dataset.k] === b.dataset.v));
+  const alle = (M.parts || []).map(q => Dach.anreiss(q, P.anr.kante, P.anr.start));
+  const parts = alle.filter(q => q.marks.length), ohne = alle.filter(q => !q.marks.length);
   $('#zChips').innerHTML = parts.map((q, i) => `<a href="#teil-${i}">${esc(q.name)}</a>`).join('') + (ohne.length ? '<a href="#teil-rest">Weitere Zuschnitte</a>' : '');
   $('#zParts').innerHTML = parts.map((q, i) => `<div class="part" id="teil-${i}"><h3>${esc(q.name)} <small>${q.stk} Stk · ${q.b}/${q.h} · ${fz(q.len)} cm</small></h3>
     <div class="zcard">${Plan.bauteil(q, W, 64).svg()}</div>
@@ -342,9 +354,25 @@ function baueePdf(opt) {
       foot: [['Netto', '', '', eur(K.netto)], [`MwSt. ${fz(P.preis.mwst, 0)} %`, '', '', eur(K.mwst)], ['Gesamt', '', '', eur(K.brutto)]], footStyles: { fillColor: [242, 195, 0], textColor: [21, 21, 21], fontStyle: 'bold' },
       columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' } } });
   }
+  if (opt.verb) {
+    const ds = Plan.details(M, 136, 60);
+    for (let i = 0; i < ds.length; i += 4) {
+      seite('Verbindungsdetails');
+      ds.slice(i, i + 4).forEach((d, j) => {
+        const x = 10 + (j % 2) * 141, y = 16 + Math.floor(j / 2) * 76;
+        doc.setDrawColor(205, 205, 200); doc.setLineWidth(0.2); doc.rect(x - 1, y - 1, 138, 74);
+        d.Z.pdf(doc, x, y);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(7.2); doc.setTextColor(40, 40, 38);
+        d.info.forEach((t, k) => doc.text(doc.splitTextToSize(pdfTxt(t), 134)[0], x + 1, y + 61.5 + k * 3.3));
+      });
+    }
+  }
   if (opt.abb) {
     let y = seite('Abbundpläne');
-    const mit = M.parts.filter(q => q.marks.length), ohne = M.parts.filter(q => !q.marks.length);
+    const anrTxt = `Sparren: Maße an der ${P.anr.kante === 'OK' ? 'Oberkante' : 'Unterkante'} ab ${P.anr.start === 'first' ? 'First' : 'Traufe'} (0)`;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(95, 95, 90); doc.text(pdfTxt(anrTxt), 287, 13, { align: 'right' });
+    const alle = M.parts.map(q => Dach.anreiss(q, P.anr.kante, P.anr.start));
+    const mit = alle.filter(q => q.marks.length), ohne = alle.filter(q => !q.marks.length);
     mit.forEach(q => {
       const rows = q.marks.length, need = 38 + (rows + 1) * 3.7 + 10;
       if (y + need > 166 && y > 20) y = seite('Abbundpläne');
@@ -409,7 +437,7 @@ const dateiName = s => s.normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').rep
 async function pdf() {
   if (M.fehler) return toast('Bitte zuerst die Eingabe prüfen');
   if (!libsOk()) { toast('PDF-Modul wird geladen …'); try { await libs(); } catch (e) { return toast('PDF-Modul nicht geladen – Internet prüfen'); } }
-  const opt = { ueb: $('#xUeb').checked, ans: $('#xAns').checked, holz: $('#xHolz').checked, latt: $('#xLatt').checked, abb: $('#xAbb').checked };
+  const opt = { ueb: $('#xUeb').checked, ans: $('#xAns').checked, verb: $('#xVerb').checked, holz: $('#xHolz').checked, latt: $('#xLatt').checked, abb: $('#xAbb').checked };
   if (!Object.values(opt).some(Boolean)) return toast('Bitte mindestens einen Teil auswählen');
   let blob;
   try { blob = baueePdf(opt); } catch (e) { console.error(e); return toast('PDF konnte nicht erstellt werden'); }
@@ -458,6 +486,7 @@ document.addEventListener('click', e => {
   else if (a === 'laden') $('#pFile').click();
   else if (a === 'projDatei') teilen(new Blob([JSON.stringify({ app: 'dachrechner', projekte: [P] }, null, 1)], { type: 'application/json' }), dateiName(`Dachprojekt ${P.info.name || TYPEN[P.typ]}`) + '.json', 'application/json');
   else if (a === 'pdf') pdf();
+  else if (a === 'anr') { P.anr[b.dataset.k] = b.dataset.v; P.geaendert = Date.now(); speichern(); const y = window.scrollY; renderPlaene(); window.scrollTo(0, y); }
 });
 $('#pFile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
