@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dachrechner</title>
+<meta name="theme-color" content="#151515">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dachrechner">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--ink:light-dark(#151515,#f1f1ee);--mut:light-dark(#5f5f5a,#a5a5a0);--pan:light-dark(#f1f1ee,#1f1f1f);--line:light-dark(#dededa,#2f2f2f);--y:#f2c300;--k:#151515;--red:#c8231b;--ok:#0b7a2e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+body.lock{overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--k);color:#fff;position:sticky;top:0;z-index:5;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;border-bottom:4px solid var(--y)}
+.top .wrap{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.top b{font-size:20px;letter-spacing:-.01em;white-space:nowrap}
+.top span{color:#c9c9c3;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pad{padding:8px 16px 24px}
+h2{font-size:20px;margin:18px 0 8px;letter-spacing:-.01em}
+h3{font-size:17px;margin:0 0 8px}
+.btn{appearance:none;border:0;border-radius:14px;min-height:50px;padding:0 16px;font-size:16px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.btn:focus-visible,.tabs button:focus-visible,summary:focus-visible{outline:3px solid #2b6cff;outline-offset:2px}
+.go{background:var(--k);color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .go{background:var(--y);color:var(--k)}}
+:root[data-theme=dark] .go{background:var(--y);color:var(--k)}
+.y{background:var(--y);color:var(--k)}
+.ghost{background:var(--pan);color:var(--ink)}
+.del{background:transparent;color:var(--red);border:1.5px solid var(--red)}
+.row2{display:flex;gap:10px;flex-wrap:wrap}.row2>*{flex:1 1 140px}
+.card{background:var(--pan);border-radius:16px;padding:14px;margin:12px 0}
+.hint{color:var(--mut);font-size:14px;margin:6px 0}
+.warn{background:light-dark(#fff3cf,#3a3000);border-left:4px solid var(--y);border-radius:10px;padding:10px 12px;font-size:14px;margin:8px 0}
+.err{background:light-dark(#fde2e0,#3a1412);border-left:4px solid var(--red);border-radius:10px;padding:10px 12px;font-size:14px;margin:8px 0}
+</style>
+<header class="top"><div class="wrap"><b>Dachrechner</b><span id="hProj"></span></div></header>
+
+<main>
+<style>
+.typen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.typ{background:var(--pan);border:2px solid transparent;border-radius:16px;padding:12px;text-align:left;cursor:pointer;display:grid;gap:6px;min-height:110px}
+.typ svg{width:100%;height:52px}
+.typ b{font-size:15px}
+.typ[aria-pressed=true]{border-color:var(--k);background:var(--y);color:var(--k)}
+.proj{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.proj .l{flex:1;cursor:pointer;background:none;border:0;text-align:left;padding:0}
+.proj .l small{display:block;color:var(--mut);font-size:14px}
+.proj .l b{font-size:17px}
+.proj .act{display:flex;gap:6px}
+.ib{background:var(--bg);border:1px solid var(--line);border-radius:12px;min-width:44px;min-height:44px;font-size:14px;font-weight:600;cursor:pointer;padding:0 10px}
+.proj.on{background:light-dark(#fff8d6,#2a2600);border-radius:12px;padding-inline:10px}
+</style>
+<section id="v-proj" class="view">
+  <div class="wrap pad">
+    <h2>Projekte</h2>
+    <div id="pList"></div>
+    <h2>Neues Projekt</h2>
+    <div class="typen" id="pNeu"></div>
+    <div class="card">
+      <h3>Sichern & übertragen</h3>
+      <p class="hint">Projekte liegen nur auf diesem Gerät. Mit der Sicherung kannst du sie aufs iPad oder einen anderen Rechner bringen.</p>
+      <div class="row2"><button class="btn ghost" data-act="sichern">Alle Projekte sichern</button><button class="btn ghost" data-act="laden">Projekte laden</button></div>
+      <input type="file" id="pFile" accept=".json,application/json" hidden>
+    </div>
+  </div>
+</section>
+
+<style>
+.sum{background:var(--k);color:#fff;border-radius:16px;padding:14px 16px;margin:10px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px 16px}
+.sum div small{display:block;color:#c9c9c3;font-size:12.5px}
+.sum div b{font-size:17px;color:var(--y);font-variant-numeric:tabular-nums}
+details.sec{border-bottom:1px solid var(--line)}
+details.sec summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:54px;font-weight:700;font-size:17px;cursor:pointer}
+details.sec summary::-webkit-details-marker{display:none}
+details.sec summary::after{content:"+";font-size:24px;font-weight:400;color:var(--mut)}
+details.sec[open] summary::after{content:"–"}
+.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:4px 14px;padding-bottom:14px}
+.f{display:grid;gap:4px;margin-bottom:8px}
+.f>label{font-size:14px;color:var(--mut);font-weight:600}
+.f .in{display:flex;align-items:center;gap:6px}
+.f .in span{color:var(--mut);font-size:14px;min-width:22px}
+.f small{color:var(--mut);font-size:12.5px}
+input,select{font-size:16px;min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--pan);width:100%}
+input:focus,select:focus{outline:2px solid var(--y);border-color:var(--k)}
+.chk{display:flex;align-items:center;gap:10px;min-height:46px;font-size:16px;cursor:pointer}
+.chk input{width:24px;height:24px;min-height:0;accent-color:var(--k);flex:none}
+.bh{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:6px;align-items:center}
+.bh span{color:var(--mut);font-size:14px}
+</style>
+<section id="v-eing" class="view" hidden>
+  <div class="wrap pad">
+    <div class="typen" id="eTyp"></div>
+    <div class="sum" id="eSum"></div>
+    <div id="eWarn"></div>
+    <form id="eForm" autocomplete="off"></form>
+  </div>
+</section>
+
+<style>
+.zcard{background:#fff;color:#151515;border:1px solid var(--line);border-radius:14px;margin:12px 0;overflow:auto;-webkit-overflow-scrolling:touch}
+.zcard svg{display:block;width:100%;height:auto;cursor:zoom-in}
+.zcard.zoom svg{width:260%;cursor:zoom-out}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tbl th,.tbl td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{font-size:13px;color:var(--mut);font-weight:650}
+.tbl td.r,.tbl th.r{text-align:right}
+.tbl tfoot td{font-weight:700;border-top:2px solid var(--ink)}
+.part{border-top:3px solid var(--ink);padding-top:10px;margin-top:22px}
+.part h3{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.part h3 small{color:var(--mut);font-weight:600;font-size:14px}
+.scroll{overflow-x:auto}
+.mk{list-style:none;margin:6px 0;padding:0}
+.mk li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.mk li b{font-size:16px;white-space:nowrap}
+.mk li small{grid-column:1/-1;color:var(--mut);font-size:13px}
+.mk li em{font-style:normal;color:var(--mut);font-size:14px;white-space:nowrap}
+.tot{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:2px solid var(--ink);font-weight:700;font-size:17px}
+.tot.sm{border-top:0;font-weight:500;font-size:15px;padding-top:0}
+.card .ghost{background:var(--bg)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.chips a{background:var(--pan);border-radius:999px;padding:8px 12px;font-size:14px;font-weight:600;color:var(--ink);text-decoration:none}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:8.5em;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mut);font-size:13px}.stack td:empty{display:none}.stack tfoot tr{border-top:2px solid var(--ink)}}
+</style>
+<section id="v-plan" class="view" hidden>
+  <div class="wrap pad">
+    <p class="hint">Tippe auf eine Zeichnung zum Vergrößern, dann seitlich wischen.</p>
+    <div id="zAns"></div>
+    <h2 id="abbund">Abbundpläne</h2>
+    <p class="hint">Alle Maße in cm ab Balkenanfang (0). Zapfenlöcher, Kerven und Blätter jeweils von – bis.</p>
+    <div class="chips" id="zChips"></div>
+    <div id="zParts"></div>
+  </div>
+</section>
+
+<section id="v-list" class="view" hidden>
+  <div class="wrap pad">
+    <h2>Holzliste</h2>
+    <div id="lHolz"></div>
+    <h2>Lattung & Ziegel</h2>
+    <div id="lLatt"></div>
+    <h2>Verkleidung</h2>
+    <div id="lVerk"></div>
+    <h2>Kosten</h2>
+    <div id="lKost"></div>
+  </div>
+</section>
+
+<section id="v-pdf" class="view" hidden>
+  <div class="wrap pad">
+    <h2>PDF-Plan</h2>
+    <div class="card">
+      <p class="hint">A4 quer mit Schriftfeld auf jeder Seite (Firma, Bauvorhaben, Kunde, Zeichner, Datum, Plan-Nr.). Die Angaben trägst du unter Eingabe → Projekt ein.</p>
+      <label class="chk"><input type="checkbox" id="xUeb" checked> Übersicht mit Draufsicht</label>
+      <label class="chk"><input type="checkbox" id="xAns" checked> Schnitt und Ansicht</label>
+      <label class="chk"><input type="checkbox" id="xHolz" checked> Holzliste</label>
+      <label class="chk"><input type="checkbox" id="xLatt" checked> Lattung, Verkleidung und Kosten</label>
+      <label class="chk"><input type="checkbox" id="xAbb" checked> Abbundpläne je Bauteil</label>
+      <div class="row2" style="margin-top:10px"><button class="btn go" data-act="pdf" style="min-height:60px;font-size:18px">PDF erstellen</button></div>
+      <p class="hint" id="xInfo"></p>
+    </div>
+    <div class="card">
+      <h3>Projekt als Datei</h3>
+      <p class="hint">Zum Weitergeben oder als Sicherung, z. B. in iCloud Drive.</p>
+      <button class="btn ghost" data-act="projDatei" style="width:100%">Projekt speichern</button>
+    </div>
+    <p class="hint">Der Dachrechner ersetzt keine Statik. Querschnitte und Abstände vor dem Abbund prüfen bzw. prüfen lassen.</p>
+  </div>
+</section>
+</main>
+
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:light-dark(#f7f7f5,#191919);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs .wrap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.tabs button{background:none;border:0;color:var(--mut);font-size:11px;font-weight:600;min-height:58px;display:grid;justify-items:center;align-content:center;gap:3px;cursor:pointer;position:relative}
+.tabs svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-current=true]{color:var(--ink)}
+.tabs button[aria-current=true]::before{content:"";position:absolute;top:0;left:26%;right:26%;height:3px;border-radius:0 0 3px 3px;background:var(--y)}
+#ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center}
+#ov.open{display:flex}
+#sheet{background:var(--bg);width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+#sheet h3{font-size:20px;margin:0 0 10px}
+#sheet p{margin:0 0 14px}
+.vcol{display:grid;gap:10px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom));z-index:30;background:var(--k);color:#fff;border-radius:14px;padding:10px 14px;font-size:15px;display:flex;gap:14px;align-items:center;max-width:calc(100% - 24px);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#toast button{background:none;border:0;color:var(--y);font-weight:700;min-height:36px}
+body.lock #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 12px)}
+</style>
+<nav class="tabs" aria-label="Bereiche"><div class="wrap">
+  <button data-act="tab" data-t="proj"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Projekte</button>
+  <button data-act="tab" data-t="eing" aria-current="true"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 17 17 5l2 2L7 19H5z"/></svg>Eingabe</button>
+  <button data-act="tab" data-t="plan"><svg viewBox="0 0 24 24"><path d="M2 13 12 5l10 8M5 11v9h14v-9M9 20v-6h6v6"/></svg>Pläne</button>
+  <button data-act="tab" data-t="list"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Listen</button>
+  <button data-act="tab" data-t="pdf"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9.5 14.5 12 17l2.5-2.5"/></svg>PDF</button>
+</div></nav>
+<div id="ov"><div id="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="toast" hidden></div>
+
+<script src="calc.js"></script>
+<script src="draw.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
