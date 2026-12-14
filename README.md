@@ -1,6 +1,5 @@
-# Dachrechner
-
-Dachrechner und Abbundprogramm für Zimmerer – läuft im Browser und als App auf dem iPhone-Home-Bildschirm.
+# Dachrechner-
+Einfaches Tool zum erstellen dachzeichnung anrissplan holzliste ect 
 
 - Dachformen: Pultdach freistehend, Pultdach-Anbau an Bestand, Satteldach, Walmdach
 - Sparren, Pfetten, Steher, Kerven, Zapfen, Kopfbänder, Grat- und Schiftersparren, Pfettenstöße mit Blatt
