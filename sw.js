@@ -1,5 +1,5 @@
 // Offline-Cache für den Dachrechner. Bei Änderungen die Versionsnummer erhöhen.
-const CACHE = 'dachrechner-v2';
+const CACHE = 'dachrechner-v3';
 const FILES = ['./', 'index.html', 'calc.js', 'draw.js', 'app.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'jspdf.umd.min.js', 'jspdf.plugin.autotable.min.js'];
 self.addEventListener('install', e => {

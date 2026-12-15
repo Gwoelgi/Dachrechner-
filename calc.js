@@ -87,7 +87,8 @@ function sparrenTeil(o) {
   const tn = Math.tan(o.a), cs = Math.cos(o.a), sn = Math.sin(o.a);
   const P0 = [o.yL, o.zU(o.yL)];
   const uk = (o.yH - o.yL) / cs, off = o.h * tn, len = uk + off;
-  const marks = [{ t: 'Fuß: Lotschnitt', von: 0, bis: off, info: `UK bei 0, OK bei ${f1(off)} · ${f1(deg(o.a))}° aus dem Winkel` }];
+  const aD = deg(o.a), wL = `Schnitt ${f1(90 - aD)}° zur UK (Schmiege ${f1(aD)}° aus dem Winkel)`;
+  const marks = [{ t: 'Fuß: Lotschnitt', von: 0, bis: off, info: `UK bei 0, OK bei ${f1(off)} · ${wL}` }];
   const kerven = [];
   for (const s of o.sup || []) {
     const d0 = s.yE - P0[0], d1 = s.zTop - P0[1];
@@ -96,9 +97,9 @@ function sparrenTeil(o) {
     const uP = uc - vc * tn, uS = uc + vc / tn;
     if (uS > uk + 0.01 || uP < -0.01) { kerven.push({ name: s.name, fehlt: true, vc }); continue; }
     kerven.push({ name: s.name, uP, uc, uS, vc, tl: vc / cs });
-    marks.push({ t: 'Kerve ' + s.name, von: uP, bis: uS, ecke: uc, info: `Ecke bei ${f1(uc)}, Tiefe ${f1(vc)} rechtwinklig (${f1(vc / cs)} lotrecht)` });
+    marks.push({ t: 'Kerve ' + s.name, von: uP, bis: uS, ecke: uc, info: `Ecke bei ${f1(uc)}, Tiefe ${f1(vc)} rechtwinklig (${f1(vc / cs)} lotrecht) · Lotfläche ${f1(vc / cs)} lang, ${f1(90 - aD)}° zur UK · Sitzfläche ${f1(vc / cs / tn)} lang, ${f1(aD)}° zur UK · an der UK ${f1(uS - uP)} lang · Lot- zu Sitzfläche 90°` });
   }
-  marks.push({ t: 'Kopf: Lotschnitt', von: uk, bis: uk + off, info: `UK bei ${f1(uk)}, OK bei ${f1(uk + off)}` });
+  marks.push({ t: 'Kopf: Lotschnitt', von: uk, bis: uk + off, info: `UK bei ${f1(uk)}, OK bei ${f1(uk + off)} · ${wL}` });
   const outline = [[0, 0]];
   kerven.filter(k => !k.fehlt).sort((a, b) => a.uP - b.uP).forEach(k => outline.push([k.uP, 0], [k.uc, k.vc], [k.uS, 0]));
   outline.push([uk, 0], [uk + off, o.h], [off, o.h]);

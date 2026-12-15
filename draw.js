@@ -175,6 +175,28 @@ function bauteil(part, w, h) {
     }
     if (/^Sparren \d/.test(m.t)) Z.polyMM([[m.von, part.h], [m.bis, part.h], [m.bis, part.h * 0.82], [m.von, part.h * 0.82]].map(P), { fill: '#f3c400', stroke: '#151515', w: 0.15 });
   });
+  // Winkel an Kerven und Lotschnitten (aus der echten Geometrie, unverzerrt gerechnet)
+  if (f.typ === 'sparren' && outline.length > 3) {
+    const g = r => r * 180 / Math.PI, wst = { size: 2.2, bold: true, color: '#c8231b', anchor: 'middle' };
+    const n = outline.length, hh = part.h;
+    for (let i = 1; i < n - 1; i++) {
+      const [pu, pv] = outline[i - 1], [cu, cv] = outline[i], [nu, nv] = outline[i + 1];
+      if (cv > 0.05 && cv < hh - 0.05 && Math.abs(pv) < 0.05 && Math.abs(nv) < 0.05) {
+        [[pu, cu], [nu, cu]].forEach(([bu]) => {
+          const w = g(Math.atan2(cv, Math.abs(cu - bu))), dir = Math.sign(bu - cu) || 1;
+          const q = P([cu, cv]); Z.text(q[0] + dir * 4.2, q[1] - 2.6, f1(w) + '°', wst);
+        });
+      }
+    }
+    // Lotschnitte: Kanten von v=0 nach v=h
+    for (let i = 0; i < n; i++) {
+      const A = outline[i], B = outline[(i + 1) % n];
+      const lo = Math.abs(A[1]) < 0.05 && Math.abs(B[1] - hh) < 0.05 ? [A, B] : Math.abs(B[1]) < 0.05 && Math.abs(A[1] - hh) < 0.05 ? [B, A] : null;
+      if (!lo || Math.abs(lo[0][0] - lo[1][0]) < 0.05) continue;
+      const w = g(Math.atan2(hh, Math.abs(lo[1][0] - lo[0][0]))), dir = Math.sign(lo[1][0] - lo[0][0]);
+      const q = P([lo[0][0] + (lo[1][0] - lo[0][0]) * 0.3, hh * 0.3]); Z.text(q[0] + dir * 4.5, q[1], f1(w) + '°', wst);
+    }
+  }
   // Maßkette ab 0 an der gewählten Kante
   const ende = part.sparren ? part.uk : part.len;
   const pos = [...new Set([0, ende].concat(...marks.map(m => [m.von, m.bis])).map(v => Math.round(v * 10) / 10))].filter(v => v >= -0.01 && v <= ende + 0.01).sort((a, b) => a - b);
@@ -211,24 +233,56 @@ function details(M, W = 130, H = 88) {
   // 1) Kerven
   const sups = (G.sups || []).filter(s => s.seite !== 'R' && s.t > 0);
   sups.forEach(s => {
-    const Z = new Zeichnung(W, H), t = s.t, b = s.b, hP = s.h, sE = t / tn, first = !!s.first;
-    const zU = y => -t + y * tn, zO = y => zU(y) + S.h / cs;
-    const L1 = Math.max(25, sE * 1.2), yEnd = first ? b / 2 : b + 22;
-    const raf = [[-L1, zU(-L1)], [0, zU(0)], [0, 0], [sE, 0], [yEnd, zU(yEnd)], [yEnd, zO(yEnd)], [-L1, zO(-L1)]];
-    const pts = raf.concat(R(0, -hP, b, 0));
-    let mirror = null;
-    if (first) { mirror = raf.map(([y, z]) => [b - y, z]); pts.push(...mirror); }
-    rahmen(Z, pts, W, H, 'Kerve ' + s.name.replace(/ links$/, ''));
-    Z.poly(R(0, -hP, b, 0), s.neu === false ? 'bestand' : 'pfette');
-    Z.poly(raf, 'sparren');
-    if (mirror) Z.poly(mirror, { ...STIL.sparren, fill: '#f3e6c8' });
-    Z.poly([[0, 0], [0, -t]], { fill: 'none', stroke: '#c8231b', w: 0.5 }, false);
-    Z.poly([[0, 0], [sE, 0]], { fill: 'none', stroke: '#c8231b', w: 0.5 }, false);
-    Z.mass([0, -t], [0, 0], -9, f1(t), true);
-    Z.mass([0, -hP], [sE, -hP], 7, f1(sE));
-    Z.mass([0, -hP], [b, -hP], 14, f1(b));
-    Z.textW([-L1 * 0.9, zO(-L1 * 0.9) + 3], f1(p.geo.neigung) + '°', { size: 2.6, bold: true });
-    out.push({ titel: 'Kerve ' + s.name.replace(/ links$/, ''), Z, info: [`Tiefe lotrecht ${f1(t)} cm, rechtwinklig zur UK ${f1(t * cs)} cm`, `Auflage waagrecht ${f1(sE)} cm (Pfette ${b}/${hP})`, `Lotfläche an der Pfettenkante, Sparren ${S.b}/${S.h}`] });
+    const Z = new Zeichnung(W, H), t = s.t, b = s.b, hP = s.h, sE = t / tn, first = !!s.first, aD = deg(al);
+    // Sparren liegend (UK unten) wie beim Anreißen, Kerve vergrößert
+    const vc = t * cs, a1 = vc * tn, a2 = vc / tn, kUK = a1 + a2;   // Lotfläche-Fuß -> Ecke -> Sitzfläche-Ende
+    const e = Math.max(kUK * 1.0, 4), hv = Math.min(S.h, Math.max(vc * 1.9, 5)), x0 = -e, x1 = kUK + e;
+    const band = [[x0, 0], [0, 0], [a1, vc], [kUK, 0], [x1, 0], [x1, hv], [x0, hv]];
+    rahmen(Z, band, W, H, 'Kerve ' + s.name.replace(/ links$/, '') + ' – am Sparren (liegend, UK unten)');
+    Z.poly(band, 'sparren');
+    // abgebundener Teil gestrichelt
+    Z.poly([[0, 0], [a1, vc], [kUK, 0]], { fill: 'none', stroke: '#c8231b', w: 0.7 }, false);
+    Z.poly([[0, 0], [kUK, 0]], { fill: 'none', stroke: '#c8231b', w: 0.25, dash: [1, 0.6] }, false);
+    const brk = (xx) => { const zz = []; for (let q = 0; q <= 8; q++) zz.push([xx + (q % 2 ? 1 : -1) * hv * 0.04, hv * q / 8]); Z.poly(zz, { fill: 'none', stroke: '#151515', w: 0.3 }, false); };
+    brk(x0); brk(x1);
+    Z.textW([x0 + e * 0.12, hv * 0.72], `Sparren ${S.b}/${S.h}` + (hv < S.h ? ' (Höhe gekürzt)' : ''), { size: 2.1, color: '#6b6b66' });
+    Z.textW([x0 + e * 0.12, 1 / Z.s], 'UK', { size: 2.1, color: '#6b6b66' });
+    Z.textW([x0, -3.5 / Z.s], 'Fußseite', { size: 2.1, color: '#6b6b66' });
+    Z.textW([x1, -3.5 / Z.s], 'Kopfseite', { size: 2.1, color: '#6b6b66', anchor: 'end' });
+    const bogen = (c, r, d0, d1, lab, lr) => {
+      const pp = []; for (let q = 0; q <= 16; q++) { const d = (d0 + (d1 - d0) * q / 16) * Math.PI / 180; pp.push([c[0] + r * Math.cos(d), c[1] + r * Math.sin(d)]); }
+      Z.poly(pp, { fill: 'none', stroke: '#c8231b', w: 0.3 }, false);
+      const dm = ((d0 + d1) / 2) * Math.PI / 180, R2 = r * (lr || 1.5);
+      if (lab) Z.textW([c[0] + R2 * Math.cos(dm), c[1] + R2 * Math.sin(dm) - vc * 0.06], lab, { size: 2.6, bold: true, color: '#c8231b', anchor: 'middle' });
+    };
+    const rr = Math.min(a1, a2, vc) * 0.6;
+    const eng1 = a1 < kUK * 0.3 || 90 - aD < 25, eng2 = a2 < kUK * 0.3 || aD < 25, rb = Math.max(rr, kUK * 0.12), wst = { size: 2.6, bold: true, color: '#c8231b' };
+    bogen([0, 0], eng1 ? Math.min(rb, vc * 0.5) : rb, 0, 90 - aD, eng1 ? '' : f1(90 - aD) + '°', 1.9);
+    bogen([kUK, 0], eng2 ? Math.min(rb, vc * 0.5) : rb, 180 - aD, 180, eng2 ? '' : f1(aD) + '°', 1.9);
+    if (eng1) Z.textW([-1.2 / Z.s, vc * 0.12], f1(90 - aD) + '°', { ...wst, anchor: 'end' });
+    if (eng2) Z.textW([kUK + 1.2 / Z.s, vc * 0.12], f1(aD) + '°', wst);
+    // rechter Winkel an der Ecke
+    const qd = vc * 0.16, u1 = [Math.sin(al), -Math.cos(al)], u2 = [Math.cos(al), Math.sin(al)]; // Richtung Lotfläche (runter) / Sitzfläche (runter)
+    const E = [a1, vc], dl = [-a1, -vc].map(v => v / Math.hypot(a1, vc)), ds = [a2, -vc].map(v => v / Math.hypot(a2, vc));
+    Z.poly([[E[0] + dl[0] * qd, E[1] + dl[1] * qd], [E[0] + (dl[0] + ds[0]) * qd, E[1] + (dl[1] + ds[1]) * qd], [E[0] + ds[0] * qd, E[1] + ds[1] * qd]], { fill: 'none', stroke: '#c8231b', w: 0.25 }, false);
+    Z.textW([a1, vc + vc * 0.18], '90°', { size: 2.2, color: '#c8231b', anchor: 'middle' });
+    // Flächen beschriften
+    Z.textW([a1 * 0.5 - 2.2 / Z.s, vc * (eng1 ? 0.8 : 0.55)], 'Lot ' + f1(t), { size: 2.2, anchor: 'end' });
+    Z.textW([a1 + a2 * 0.5 + 1.5 / Z.s, vc * (eng2 ? 0.8 : 0.55)], 'Sitz ' + f1(sE), { size: 2.2 });
+    // Maße an der UK
+    Z.mass([0, 0], [kUK, 0], -9.5, 'an der UK ' + f1(kUK));
+    Z.mass([0, 0], [a1, 0], -4.5, f1(a1));
+    Z.mass([a1, 0], [kUK, 0], -4.5, f1(a2));
+    Z.mass([a1, 0], [a1, vc], -2, f1(vc), true);
+    const sp = (M.parts || []).find(q2 => q2.sparren && !/Grat|Schifter/.test(q2.name) && q2.marks.some(m => m.t === 'Kerve ' + s.name));
+    const mk = sp && sp.marks.find(m => m.t === 'Kerve ' + s.name);
+    const lage = mk ? `Am Sparren (UK ab Fuß): von ${f1(mk.von)} bis ${f1(mk.bis)}, Ecke bei ${f1(mk.ecke)}` : '';
+    if (mk) { const st = { size: 2.1, color: '#2b6cff', anchor: 'middle', bold: true }; Z.textW([0, hv + 2 / Z.s], 'ab Fuß ' + f1(mk.von), st); Z.textW([kUK, hv + 2 / Z.s], f1(mk.bis), st); Z.textW([a1, hv + (Math.min(a1, a2) * Z.s < 14 ? 5.2 : 2) / Z.s], 'Ecke ' + f1(mk.ecke), { ...st, color: '#6b6b66' }); [0, a1, kUK].forEach(u => Z.poly([[u, hv], [u, hv + 0.8 / Z.s]], { fill: 'none', stroke: '#2b6cff', w: 0.3 }, false)); }
+    out.push({ titel: 'Kerve ' + s.name.replace(/ links$/, ''), Z, info: [
+      `Tiefe lotrecht ${f1(t)} cm, rechtwinklig zur UK ${f1(t * cs)} cm · Sparren ${S.b}/${S.h}, Pfette ${b}/${hP}`,
+      `Lotfläche ${f1(t)} lang, ${f1(90 - aD)}° zur Sparren-UK (Schmiege ${f1(aD)}° aus dem Winkel) – liegt an der Pfettenkante`,
+      `Sitzfläche ${f1(sE)} lang (waagrecht), ${f1(aD)}° zur Sparren-UK · Lot- zu Sitzfläche 90°`,
+      `Kerve an der UK ${f1(kUK)} lang` + (lage ? ' · ' + lage : '')] });
   });
 
   // 2) Zapfen und Zapfenloch
@@ -333,7 +387,9 @@ function details(M, W = 130, H = 88) {
     Z.mass([dx, -tl], [dx, 0], -8, f1(tl), true);
     Z.mass([dx, -P.h], [dx + sE, -P.h], 6, f1(sE));
     Z.textW([dx - 20, zr - P.h - 4], 'Schnitt längs Grat', { size: 2.4, color: '#555' });
-    out.push({ titel: 'Gratklaue', Z, info: [`Klauentiefe lotrecht ${f1(tl)}, rechtwinklig ${f1(k.vc)} cm, Auflage waagrecht ${f1(sE)} cm`, `Lotflächen an beiden Pfetten-Außenkanten (V-förmig), in den Seitenflächen ${f1(w2)} cm weiter zum Kopf`, `Gratneigung ${f1(deg(be))}°, Abgratung ${f1(G.delta)}° (${f1(G.abgratLot)} lotrecht)`] });
+    Z.textW([dx + 3, -tl * 0.5], f1(90 - deg(be)) + '°', { size: 2.3, bold: true, color: '#c8231b' });
+    Z.textW([dx + sE * 0.55, 2.5], f1(deg(be)) + '°', { size: 2.3, bold: true, color: '#c8231b', anchor: 'middle' });
+    out.push({ titel: 'Gratklaue', Z, info: [`Klauentiefe lotrecht ${f1(tl)}, rechtwinklig ${f1(k.vc)} cm, Auflage waagrecht ${f1(sE)} cm`, `Lotflächen an beiden Pfetten-Außenkanten (V-förmig), in den Seitenflächen ${f1(w2)} cm weiter zum Kopf`, `Gratneigung ${f1(deg(be))}°: Lotfläche ${f1(90 - deg(be))}°, Sitzfläche ${f1(deg(be))}° zur Grat-UK`, `Abgratung ${f1(G.delta)}° (${f1(G.abgratLot)} lotrecht)`] });
   }
   return out;
 }
