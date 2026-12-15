@@ -110,4 +110,4 @@ Der Dachrechner ist kostenlos. Wenn er dir Arbeit spart, freue ich mich über ei
 
 <a href="https://donate.stripe.com/9B614nbxHfRagz05IQgYU05"><img src="https://img.shields.io/badge/%E2%98%95%20Spenden-Betrag%20frei%20w%C3%A4hlbar-F2C300?style=for-the-badge&labelColor=151515" alt="Spenden"></a>
 
-Ebenfalls von mir: **[Zeiterfassung](https://github.com/Gwoelgi/Zeiterfassung)** – Stempeluhr fürs Handy mit PDF-Stundennachweis.
+Ebenfalls von mir: **[Zeiterfassung](https://github.com/Gwoelgi/Zeiterfassung)** – Stempeluhr fürs Handy mit PDF-Stundennachweis. · **[Holzrechner](https://github.com/Gwoelgi/Holzrechner)** – Festmeter, Kubiktabelle und Holzliste für Holzfäller.
