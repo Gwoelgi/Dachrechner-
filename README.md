@@ -14,10 +14,14 @@ Läuft im Browser und als App auf iPhone, iPad, Android, Mac und Windows. Ohne K
 
 <img src="docs/vorschau.png" alt="Eingabe, Zeichnungen, Abbundplan und Holzliste" width="100%">
 
+<sub>🇩🇪 Deutsch · <a href="README.en.md">🇬🇧 English</a></sub>
+
 </div>
 
 > [!NOTE]
 > **Test- und Probephase:** Diese Version ist ein erster Test, um die App im Alltag auszuprobieren und zu verbessern. Später soll sie eventuell auch im App Store und bei Google Play erscheinen. Rückmeldungen, Fehler und Wünsche sind willkommen – einfach unter [Issues](../../issues) melden.
+
+> Die App gibt es auf Deutsch und Englisch. Die Sprache stellst du oben unter **Projekte → Sprache / Language** um. Die Pläne und der PDF-Plan bleiben in deutscher Zimmerer-Fachsprache.
 
 ## So sieht's aus
 
@@ -106,6 +110,10 @@ Nach der Installation funktioniert die App auch **ohne Internet**. Updates komme
 - Projekte werden nur auf dem jeweiligen Gerät gespeichert. Mit „Alle Projekte sichern“ und „Projekte laden“ lassen sie sich übertragen.
 - Ziegelwerte sind Ca.-Angaben der Hersteller und vor Ort an den gelieferten Ziegeln zu prüfen.
 - Der Dachrechner ersetzt keine Statik. Querschnitte und Abstände vor dem Abbund prüfen bzw. prüfen lassen.
+
+## Lizenz
+
+© 2026 Gwoelgi – **Alle Rechte vorbehalten.** Die Nutzung über die Webadresse ist kostenlos. Das Kopieren, Verändern, Weiterverbreiten oder Veröffentlichen des Codes unter eigenem Namen ist ohne Erlaubnis nicht gestattet. Einzelheiten in der Datei [LICENSE](LICENSE).
 
 ## Unterstützen
 

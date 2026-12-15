@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Dachrechner © 2026 Gwoelgi. Alle Rechte vorbehalten / All rights reserved. -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -69,6 +70,10 @@ h3{font-size:17px;margin:0 0 8px}
 </style>
 <section id="v-proj" class="view">
   <div class="wrap pad">
+    <div class="card" data-notr style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <span class="hint" style="margin:0">Sprache / Language</span>
+      <div class="seg" id="sLang" style="flex:0 0 auto;width:210px"><button type="button" data-l="de">Deutsch</button><button type="button" data-l="en">English</button></div>
+    </div>
     <h2>Projekte</h2>
     <div id="pList"></div>
     <h2>Neues Projekt</h2>
@@ -149,15 +154,15 @@ input:focus,select:focus{outline:2px solid var(--y);border-color:var(--k)}
 <section id="v-plan" class="view" hidden>
   <div class="wrap pad">
     <p class="hint">Tippe auf eine Zeichnung zum Vergrößern, dann seitlich wischen.</p>
-    <div id="zAns"></div>
+    <div data-notr id="zAns"></div>
     <h2 id="verb">Verbindungen</h2>
-    <div class="dgrid" id="zVerb"></div>
+    <div class="dgrid" data-notr id="zVerb"></div>
     <h2 id="abbund">Abbundpläne</h2>
     <p class="hint">Alle Maße in cm ab Balkenanfang (0). Zapfenlöcher, Kerven und Blätter jeweils von – bis.</p>
     <div class="anr"><span>Sparren messen an</span><div class="seg" role="group" aria-label="Bezugskante"><button data-act="anr" data-k="kante" data-v="UK">Unterkante</button><button data-act="anr" data-k="kante" data-v="OK">Oberkante</button></div>
     <span>Anfang (0)</span><div class="seg" role="group" aria-label="Anfang"><button data-act="anr" data-k="start" data-v="traufe">Traufe</button><button data-act="anr" data-k="start" data-v="first">First</button></div></div>
-    <div class="chips" id="zChips"></div>
-    <div id="zParts"></div>
+    <div class="chips" data-notr id="zChips"></div>
+    <div data-notr id="zParts"></div>
   </div>
 </section>
 
@@ -226,6 +231,7 @@ body.lock #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 12px)}
 <div id="ov"><div id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" hidden></div>
 
+<script src="i18n.js"></script>
 <script src="calc.js"></script>
 <script src="draw.js"></script>
 <script src="app.js"></script>
