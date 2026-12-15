@@ -59,16 +59,43 @@ A4 quer mit Schriftfeld auf jeder Seite – fertig zum Ausdrucken oder Weitersch
 
 ## Installieren
 
-Link öffnen: **https://gwoelgi.github.io/Dachrechner-/**
+Die App wird nicht aus dem App Store geladen, sondern direkt von der Webseite auf den Home-Bildschirm gelegt. Das dauert keine Minute.
 
-| Gerät | So geht's |
-|---|---|
-| **iPhone / iPad** | In Safari öffnen → Teilen → „Zum Home-Bildschirm“ |
-| **Android** | In Chrome öffnen → Menü → „App installieren“ |
-| **Windows / Mac (Chrome, Edge)** | Installieren-Symbol rechts in der Adressleiste |
-| **Mac (Safari)** | Menü „Ablage“ → „Zum Dock hinzufügen“ |
+### iPhone / iPad
 
-Nach der Installation läuft der Dachrechner auch ohne Internet.
+1. **Safari** öffnen (nicht Chrome oder eine andere App) und diesen Link aufrufen: **https://gwoelgi.github.io/Dachrechner-/**
+2. Unten auf das **Teilen-Symbol** tippen – das Quadrat mit dem Pfeil nach oben. Je nach iOS-Version ist es hinter den **drei Punkten „…“** neben der Adressleiste.
+3. Im Menü etwas **nach unten wischen** und **„Zum Home-Bildschirm“** antippen.
+4. Den Namen so lassen oder ändern. Falls der Schalter **„Als Web-App öffnen“** da ist, eingeschaltet lassen.
+5. Oben rechts auf **„Hinzufügen“** tippen.
+6. Fertig – auf dem Home-Bildschirm ist jetzt das Symbol **Dachrechner**. Ab jetzt die App immer über dieses Symbol starten.
+
+> Tipp: Das Symbol lässt sich wie jede App verschieben oder in einen Ordner legen.
+
+### Android
+
+1. **Chrome** öffnen und den Link aufrufen: **https://gwoelgi.github.io/Dachrechner-/**
+2. Oben rechts auf die **drei Punkte ⋮** tippen.
+3. **„App installieren“** oder **„Zum Startbildschirm hinzufügen“** wählen.
+4. Mit **„Installieren“** bzw. **„Hinzufügen“** bestätigen.
+5. Fertig – das Symbol liegt auf dem Startbildschirm.
+
+### Windows-PC oder Mac mit Chrome bzw. Edge
+
+1. Den Link in **Chrome** oder **Edge** öffnen: **https://gwoelgi.github.io/Dachrechner-/**
+2. Rechts in der Adressleiste auf das **Installieren-Symbol** klicken (Bildschirm mit Pfeil).
+   Ist es nicht zu sehen: **Chrome:** Menü ⋮ → „Streamen, speichern und teilen“ → „Seite als App installieren“. **Edge:** Menü … → „Apps“ → „Diese Website als App installieren“.
+3. Auf **„Installieren“** klicken.
+4. Fertig – die App öffnet sich in einem eigenen Fenster und ist im Startmenü bzw. im Launchpad zu finden.
+
+### Mac mit Safari
+
+1. Den Link in **Safari** öffnen: **https://gwoelgi.github.io/Dachrechner-/**
+2. Oben im Menü **„Ablage“** → **„Zum Dock hinzufügen …“** wählen.
+3. Auf **„Hinzufügen“** klicken.
+4. Fertig – die App liegt im Dock.
+
+Nach der Installation funktioniert die App auch **ohne Internet**. Updates kommen automatisch: App ganz schließen und wieder öffnen.
 
 ## Hinweise
 
