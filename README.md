@@ -16,6 +16,9 @@ Läuft im Browser und als App auf iPhone, iPad, Android, Mac und Windows. Ohne K
 
 </div>
 
+> [!NOTE]
+> **Test- und Probephase:** Diese Version ist ein erster Test, um die App im Alltag auszuprobieren und zu verbessern. Später soll sie eventuell auch im App Store und bei Google Play erscheinen. Rückmeldungen, Fehler und Wünsche sind willkommen – einfach unter [Issues](../../issues) melden.
+
 ## So sieht's aus
 
 <table>
