@@ -9,8 +9,8 @@
 Maße eingeben – Holzliste, Abbundpläne, Verbindungsdetails, Zeichnungen und PDF-Plan kommen automatisch.
 Läuft im Browser und als App auf iPhone, iPad, Android, Mac und Windows. Ohne Konto, ohne Server.
 
-[![Jetzt starten](https://img.shields.io/badge/%E2%96%B6%20Jetzt%20starten-Web--App%20%C3%B6ffnen-F2C300?style=for-the-badge&labelColor=151515)](https://gwoelgi.github.io/Dachrechner-/)
-[![Spenden](https://img.shields.io/badge/%E2%98%95%20Unterst%C3%BCtzen-Spenden-151515?style=for-the-badge&labelColor=F2C300)](https://donate.stripe.com/9B614nbxHfRagz05IQgYU05)
+[![Jetzt starten](https://img.shields.io/badge/%E2%96%B6%20Jetzt%20starten-Web--App%20%C3%B6ffnen-C8102E?style=for-the-badge&labelColor=262A2E)](https://gwoelgi.github.io/Dachrechner-/)
+[![Spenden](https://img.shields.io/badge/%E2%98%95%20Unterst%C3%BCtzen-Spenden-262A2E?style=for-the-badge&labelColor=3E5C76)](https://donate.stripe.com/9B614nbxHfRagz05IQgYU05)
 
 <img src="docs/vorschau.png" alt="Eingabe, Zeichnungen, Abbundplan und Holzliste" width="100%">
 
@@ -120,6 +120,6 @@ Nach der Installation funktioniert die App auch **ohne Internet**. Updates komme
 
 Der Dachrechner ist kostenlos. Wenn er dir Arbeit spart, freue ich mich über einen ⭐ hier auf GitHub oder eine kleine Spende:
 
-<a href="https://donate.stripe.com/9B614nbxHfRagz05IQgYU05"><img src="https://img.shields.io/badge/%E2%98%95%20Spenden-Betrag%20frei%20w%C3%A4hlbar-F2C300?style=for-the-badge&labelColor=151515" alt="Spenden"></a>
+<a href="https://donate.stripe.com/9B614nbxHfRagz05IQgYU05"><img src="https://img.shields.io/badge/%E2%98%95%20Spenden-Betrag%20frei%20w%C3%A4hlbar-C8102E?style=for-the-badge&labelColor=262A2E" alt="Spenden"></a>
 
-Ebenfalls von mir: **[Zeiterfassung](https://github.com/Gwoelgi/Zeiterfassung)** – Stempeluhr fürs Handy mit PDF-Stundennachweis. · **[Holzrechner](https://github.com/Gwoelgi/Holzrechner)** – Festmeter, Kubiktabelle und Holzliste für Holzfäller.
+Ebenfalls von mir: **[Zeiterfassung](https://github.com/Gwoelgi/Zeiterfassung)** – Stempeluhr fürs Handy mit PDF-Stundennachweis. · **[Holzrechner](https://github.com/Gwoelgi/Holzrechner)** – Festmeter, Kubiktabelle und Holzliste für Holzfäller. · **[Zimmerer-Rechner](https://github.com/Gwoelgi/Zimmerer-Rechner)** – Winkel, 3-4-5, Dach, Treppe und Einteilung für Zimmerer

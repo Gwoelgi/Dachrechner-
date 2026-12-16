@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Dachrechner</title>
-<meta name="theme-color" content="#151515">
+<meta name="theme-color" content="#262a2e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--ink:light-dark(#151515,#f1f1ee);--mut:light-dark(#5f5f5a,#a5a5a0);--pan:light-dark(#f1f1ee,#1f1f1f);--line:light-dark(#dededa,#2f2f2f);--y:#f2c300;--k:#151515;--red:#c8231b;--ok:#0b7a2e}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--ink:light-dark(#262a2e,#f1f1ee);--mut:light-dark(#5f5f5a,#a5a5a0);--pan:light-dark(#f1f1ee,#1f1f1f);--line:light-dark(#dededa,#2f2f2f);--y:#8fb0cc;--k:#262a2e;--red:#c8231b;--ok:#0b7a2e}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -26,6 +26,24 @@ button,input,select,textarea{font:inherit;color:inherit}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style id="werkstatt">
+/* Werkstatt-Design: Graphit, Stahlblau vom Winkel, Rot vom Zimmermannsbleistift */
+:root{--bg:light-dark(#eef1f2,#181b1e);--ink:light-dark(#262a2e,#e8ebed);--mut:light-dark(#646d73,#9aa3a9);--pan:light-dark(#ffffff,#22262a);--line:light-dark(#d4d9dc,#363c42);
+  --y:#8fb0cc;--k:#262a2e;--red:light-dark(#c8102e,#ff5c6a);--ok:light-dark(#1d7a46,#5cc98b);--steel:light-dark(#3e5c76,#8fb0cc);--wood:light-dark(#e8d4a9,#5e4c2f);
+  --fd:"Avenir Next Condensed","Bahnschrift SemiCondensed","Bahnschrift","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
+  --fn:"DIN Alternate","Bahnschrift","DIN Condensed","Roboto Condensed",system-ui,sans-serif}
+h1,h2,h3,.top b,header.top b{font-family:var(--fd);font-weight:700;letter-spacing:.1px}
+.top b,header.top b{font-size:21px}
+.num,.big,.sum b,.stat b,.res b,.row .v,.row .r{font-family:var(--fn)}
+.top,header.top{border-bottom:0!important;background:#262a2e}
+.tabs{background:var(--pan)!important}
+.tabs button.on::before,.tabs button[aria-current=true]::before{top:auto!important;bottom:5px!important;left:28%!important;right:28%!important;height:3px!important;border-radius:2px!important;background:var(--red)!important}
+.seg button.on,.seg button[aria-pressed=true]{background:var(--steel)!important;color:light-dark(#fff,#181b1e)!important}
+.chip.on,.chip[aria-pressed=true]{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
+.go{background:var(--ink)!important;color:var(--bg)!important}
+input:focus,select:focus,textarea:focus{outline:0!important;border-color:var(--steel)!important;box-shadow:0 0 0 3px light-dark(#3e5c7626,#8fb0cc33)}
+.card,.stat,.hcard{border:1px solid var(--line)}
+</style>
 </head>
 <body>
 
@@ -33,12 +51,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 .top{background:var(--k);color:#fff;position:sticky;top:0;z-index:5;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;border-bottom:4px solid var(--y)}
 .top .wrap{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .top b{font-size:20px;letter-spacing:-.01em;white-space:nowrap}
-.top span{color:#c9c9c3;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top span{color:#b9c2c8;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pad{padding:8px 16px 24px}
 h2{font-size:20px;margin:18px 0 8px;letter-spacing:-.01em}
 h3{font-size:17px;margin:0 0 8px}
 .btn{appearance:none;border:0;border-radius:14px;min-height:50px;padding:0 16px;font-size:16px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
-.btn:focus-visible,.tabs button:focus-visible,summary:focus-visible{outline:3px solid #2b6cff;outline-offset:2px}
+.btn:focus-visible,.tabs button:focus-visible,summary:focus-visible{outline:3px solid #3e5c76;outline-offset:2px}
 .go{background:var(--k);color:#fff}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .go{background:var(--y);color:var(--k)}}
 :root[data-theme=dark] .go{background:var(--y);color:var(--k)}
@@ -48,7 +66,7 @@ h3{font-size:17px;margin:0 0 8px}
 .row2{display:flex;gap:10px;flex-wrap:wrap}.row2>*{flex:1 1 140px}
 .card{background:var(--pan);border-radius:16px;padding:14px;margin:12px 0}
 .hint{color:var(--mut);font-size:14px;margin:6px 0}
-.warn{background:light-dark(#fff3cf,#3a3000);border-left:4px solid var(--y);border-radius:10px;padding:10px 12px;font-size:14px;margin:8px 0}
+.warn{background:light-dark(#e3ecf3,#24313c);border-left:4px solid var(--y);border-radius:10px;padding:10px 12px;font-size:14px;margin:8px 0}
 .err{background:light-dark(#fde2e0,#3a1412);border-left:4px solid var(--red);border-radius:10px;padding:10px 12px;font-size:14px;margin:8px 0}
 </style>
 <header class="top"><div class="wrap"><b>Dachrechner</b><span id="hProj"></span></div></header>
@@ -66,7 +84,7 @@ h3{font-size:17px;margin:0 0 8px}
 .proj .l b{font-size:17px}
 .proj .act{display:flex;gap:6px}
 .ib{background:var(--bg);border:1px solid var(--line);border-radius:12px;min-width:44px;min-height:44px;font-size:14px;font-weight:600;cursor:pointer;padding:0 10px}
-.proj.on{background:light-dark(#fff8d6,#2a2600);border-radius:12px;padding-inline:10px}
+.proj.on{background:light-dark(#e3ecf3,#24313c);border-radius:12px;padding-inline:10px}
 </style>
 <section id="v-proj" class="view">
   <div class="wrap pad">
@@ -89,7 +107,7 @@ h3{font-size:17px;margin:0 0 8px}
 
 <style>
 .sum{background:var(--k);color:#fff;border-radius:16px;padding:14px 16px;margin:10px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px 16px}
-.sum div small{display:block;color:#c9c9c3;font-size:12.5px}
+.sum div small{display:block;color:#b9c2c8;font-size:12.5px}
 .sum div b{font-size:17px;color:var(--y);font-variant-numeric:tabular-nums}
 details.sec{border-bottom:1px solid var(--line)}
 details.sec summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:54px;font-weight:700;font-size:17px;cursor:pointer}
@@ -119,7 +137,7 @@ input:focus,select:focus{outline:2px solid var(--y);border-color:var(--k)}
 </section>
 
 <style>
-.zcard{background:#fff;color:#151515;border:1px solid var(--line);border-radius:14px;margin:12px 0;overflow:auto;-webkit-overflow-scrolling:touch}
+.zcard{background:#fff;color:#262a2e;border:1px solid var(--line);border-radius:14px;margin:12px 0;overflow:auto;-webkit-overflow-scrolling:touch}
 .zcard svg{display:block;width:100%;height:auto;cursor:zoom-in}
 .zcard.zoom svg{width:260%;cursor:zoom-out}
 .tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
