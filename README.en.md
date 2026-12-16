@@ -106,6 +106,7 @@ After installing, the app also works **offline**. Updates arrive automatically: 
 
 - All measurements in cm, heights above ground ±0.
 - Projects are stored only on the device. Use "Back up all projects" and "Load projects" to move them.
+- **On a PC or Mac** the data is stored permanently too — in that browser on that computer. Chrome, Edge and Safari each keep their own data. Clearing the browser data ("cookies and site data") deletes it, and a private window stores nothing. Move everything between phone and PC with "Back up all projects" and "Load projects".
 - Tile values are approximate manufacturer figures — check them on site against the tiles delivered.
 - The Dachrechner is no substitute for structural engineering. Check cross-sections and spacings before cutting, or have them checked.
 

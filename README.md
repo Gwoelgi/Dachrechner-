@@ -108,6 +108,7 @@ Nach der Installation funktioniert die App auch **ohne Internet**. Updates komme
 
 - Alle Maße in cm, Höhen über Boden ±0.
 - Projekte werden nur auf dem jeweiligen Gerät gespeichert. Mit „Alle Projekte sichern“ und „Projekte laden“ lassen sie sich übertragen.
+- **Am PC oder Mac** werden die Daten genauso dauerhaft gespeichert – im jeweiligen Browser auf diesem Computer. Chrome, Edge und Safari haben jeweils eigene Daten. Beim Löschen der Browserdaten („Cookies und Websitedaten“) sind sie weg, im privaten Fenster wird nichts gespeichert. Zwischen Handy und PC überträgst du alles mit „Alle Projekte sichern“ und „Projekte laden“.
 - Ziegelwerte sind Ca.-Angaben der Hersteller und vor Ort an den gelieferten Ziegeln zu prüfen.
 - Der Dachrechner ersetzt keine Statik. Querschnitte und Abstände vor dem Abbund prüfen bzw. prüfen lassen.
 
